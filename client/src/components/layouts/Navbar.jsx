@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/database';
+import { db } from '../../db/database';
 
 export default function Navbar({ onSyncClick }) {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
-  // Automatically updates whenever items are added/cleared in sync_outbox
+  // this will automatically updates whenever items are added/cleared in sync_outbox
   const pendingCount = useLiveQuery(() => db.sync_outbox.count(), []) || 0;
 
   useEffect(() => {
