@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* Sidebar Base & Transition */
+.sidebar {
+  width: 240px;
+  background-color: #f4f4f4;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* collapsed state */
+.sidebar.collapsed {
+  width: 70px;
+}
+
+/* header & toggle Button */
+.sidebar-header {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid #334155;
+}
+
+.sidebar.collapsed .sidebar-header {
+  justify-content: center;
+  padding: 0;
+}
+
+.system-logo {
+  height: 40px;
+  max-width: 150px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.system-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color:#670103;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.toggle-btn {
+  background: transparent;
+  border: none;
+  color: #686868  ;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggle-btn:hover {
+  background-color: #c0c0c0;
+  color: #ffffff;
+}
+
+/* Navigation Links */
+.sidebar-nav ul {
+  list-style: none;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  background: transparent;
+  border: none;
+  color: #535353;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.nav-link:hover {
+  background-color: transparent;
+  color: #3c0404;
+  border-bottom-color: #3c3c3c; /* Line color on hover */
+}
+
+.nav-link.active {
+  color: #670103;
+}
+
+.nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Smoothly hide labels when collapsed */
+.nav-label {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.sidebar.collapsed .nav-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Main Content Area */
+.main-content {
+  flex: 1;
+  padding: 32px;
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+

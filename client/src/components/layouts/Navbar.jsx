@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
+import '../../styles/Navbar.css';
 
 export default function Navbar({ onSyncClick }) {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
-  // this will automatically updates whenever items are added/cleared in sync_outbox
+  // automatically updates whenever items are added/cleared in sync_outbox
   const pendingCount = useLiveQuery(() => db.sync_outbox.count(), []) || 0;
 
   useEffect(() => {
@@ -21,27 +22,22 @@ export default function Navbar({ onSyncClick }) {
   }, []);
 
   return (
-    <header style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', background: '#1e293b', color: 'white' }}>
-      <h2 style={{ margin: 0 }}>Department Auto-Scheduler</h2>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <span style={{
-          padding: '4px 10px',
-          borderRadius: '12px',
-          fontSize: '0.85rem',
-          background: isOnline ? '#16a34a' : '#d97706'
-        }}>
+    <header className="navbar">
+      <div className="navbar-actions">
+      <div className="navbar-controls">
+        <span className={`status-badge ${isOnline ? 'online' : 'offline'}`}>
           {isOnline ? 'Online' : 'Offline Mode (Saved Locally)'}
         </span>
 
         <button
+          className="sync-btn"
           onClick={onSyncClick}
           disabled={!isOnline || pendingCount === 0}
-          style={{ padding: '6px 12px', cursor: isOnline && pendingCount > 0 ? 'pointer' : 'not-allowed' }}
         >
           Sync Changes ({pendingCount})
         </button>
       </div>
+    </div>
     </header>
   );
 }

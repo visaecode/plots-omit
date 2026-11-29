@@ -1,13 +1,16 @@
-
 import { useState } from 'react';
-
 import Navbar from './components/layouts/Navbar';
+import Sidebar from './components/layouts/Sidebar';
 import { useSchedule } from './hooks/useSchedule';
-import Header from './components/layouts/Header';
 import RequestsPanel from './components/request/RequestPanel';
 import ScheduleCard from './components/schedule/ScheduleCard';
+import SettingsPage from './components/pages/Settings';
+import Faculty from './components/pages/Faculty';
+
+import './App.css';
 
 function App() {
+  const [activePage, setActivePage] = useState('dashboard');
   const [sheet, setSheet] = useState('IT');
 
   const schedule = useSchedule(sheet);
@@ -17,43 +20,35 @@ function App() {
   };
 
   return (
-    <div
-      className="page"
-      style={{
-        fontFamily: 'sans-serif',
-        minHeight: '100vh',
-        background: '#f8fafc'
-      }}
-    >
-      <Navbar onSyncClick={handleManualSync} />
+    <div className="page">
+      <Sidebar
+        activePage={activePage}
+        onSelectPage={setActivePage}
+      />
 
-      <main
-        style={{
-          padding: '2rem',
-          maxWidth: '1200px',
-          margin: '0 auto'
-        }}
-      >
-        <h3>Department Head Workspace</h3>
+      <div className="content-wrapper">
+        <Navbar onSyncClick={handleManualSync} />
 
-        <p>
-          Your offline database is active. Ready to add
-          faculty, rooms, and schedules.
-        </p>
+        <main className="main-content">
+          {activePage === 'dashboard' && (
+            <>
+              <RequestsPanel
+                requests={schedule.requests}
+                onResolve={schedule.resolveRequest}
+              />
 
-        <Header online={schedule.online} />
+              <ScheduleCard
+                sheet={sheet}
+                onSheetChange={setSheet}
+                {...schedule}
+              />
+            </>
+          )}
 
-        <RequestsPanel
-          requests={schedule.requests}
-          onResolve={schedule.resolveRequest}
-        />
-
-        <ScheduleCard
-          sheet={sheet}
-          onSheetChange={setSheet}
-          {...schedule}
-        />
-      </main>
+          {activePage === 'faculty' && <Faculty />}
+          {activePage === 'settings' && <SettingsPage />}
+        </main>
+      </div>
     </div>
   );
 }
