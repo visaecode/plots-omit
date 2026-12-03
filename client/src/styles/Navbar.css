@@ -1,58 +1,94 @@
-/* =========================================
-   NAVBAR LAYOUT
-========================================= */
-
 .navbar {
+  height: 66px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem;
-  background-color: #efefef;
-  color: #ffffff;
+  padding: 0 32px;
+  background-color: var(--sur);
+  border-bottom: 1px solid var(--bd);
+  position: sticky;
+  top: 0;
+  z-index: 15;
+}
+
+.navbar-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.navbar-breadcrumb {
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mut);
+}
+
+.navbar-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tx);
+  margin: 0;
 }
 
 .navbar-controls {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 10px;
 }
 
-.navbar-actions {
-  display: flex;
+.status-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin-left: auto;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
-/* =========================================
-   CONNECTION STATUS BADGE
-========================================= */
-
-.status-badge {
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 0.85rem;
-  font-weight: 500;
+.status-pill.online {
+  background-color: var(--ok-bg);
+  color: var(--ok);
 }
 
-.status-badge.online {
-  background-color: #16a34a;
+.status-pill.offline {
+  background-color: var(--warn-bg);
+  color: var(--warn);
 }
 
-.status-badge.offline {
-  background-color: #d97706;
-}
-
-/* =========================================
-   SYNC BUTTON
-========================================= */
-
-.sync-btn {
-  padding: 6px 12px;
+.sync-btn,
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--bd2);
+  background: var(--sur);
+  color: var(--tx);
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
 }
 
+.sync-btn:hover:not(:disabled),
+.theme-btn:hover {
+  background: var(--sur2);
+  border-color: var(--mut);
+}
+
 .sync-btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
-  opacity: 0.6;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 12px 16px;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
 }

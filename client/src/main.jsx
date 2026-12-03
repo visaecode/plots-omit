@@ -1,19 +1,13 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App.jsx';
+import './App.css';
 
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import '@fullcalendar/react/skeleton.css'
-import App from './App.jsx'
-import './App.css'
-import { seedIfEmpty } from './db/seed'
-
-async function initializeApp() {
-  await seedIfEmpty()
-
-  createRoot(document.getElementById('root')).render(
-    <StrictMode>
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <BrowserRouter>
       <App />
-    </StrictMode>
-  )
-}
-
-initializeApp()
+    </BrowserRouter>
+  </StrictMode>
+);

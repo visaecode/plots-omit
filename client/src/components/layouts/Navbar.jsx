@@ -1,43 +1,49 @@
-import { useState, useEffect } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../../db/database';
+import { Wifi, WifiOff, RefreshCw, Sun, Moon } from 'lucide-react';
 import '../../styles/Navbar.css';
 
-export default function Navbar({ onSyncClick }) {
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
-
-  // automatically updates whenever items are added/cleared in sync_outbox
-  const pendingCount = useLiveQuery(() => db.sync_outbox.count(), []) || 0;
-
-  useEffect(() => {
-    const goOnline = () => setIsOnline(true);
-    const goOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', goOnline);
-    window.addEventListener('offline', goOffline);
-    return () => {
-      window.removeEventListener('online', goOnline);
-      window.removeEventListener('offline', goOffline);
-    };
-  }, []);
-
+export default function Navbar({
+  online,
+  pending = 0,
+  dark,
+  onToggleDark,
+  onSyncClick,
+  pageTitle,
+}) {
   return (
     <header className="navbar">
-      <div className="navbar-actions">
+      <div className="navbar-left">
+      </div>
+
       <div className="navbar-controls">
-        <span className={`status-badge ${isOnline ? 'online' : 'offline'}`}>
-          {isOnline ? 'Online' : 'Offline Mode (Saved Locally)'}
+        <span className={`status-pill ${online ? 'online' : 'offline'}`}>
+          {online ? <Wifi size={14} /> : <WifiOff size={14} />}
+          {online ? 'Online' : 'Offline Mode (Local)'}
         </span>
 
+        {pending > 0 && (
+          <button
+            type="button"
+            className="sync-btn"
+            onClick={onSyncClick}
+            disabled={!online}
+            title={online ? 'Sync pending offline changes now' : 'Will sync automatically when online'}
+          >
+            <RefreshCw size={14} />
+            <span>Sync ({pending})</span>
+          </button>
+        )}
+
         <button
-          className="sync-btn"
-          onClick={onSyncClick}
-          disabled={!isOnline || pendingCount === 0}
+          type="button"
+          className="theme-btn"
+          onClick={onToggleDark}
+          aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={dark ? 'Light mode' : 'Dark mode'}
         >
-          Sync Changes ({pendingCount})
+          {dark ? <Sun size={16} /> : <Moon size={16} />}
+          <span>{dark ? 'Light' : 'Dark'}</span>
         </button>
       </div>
-    </div>
     </header>
   );
 }

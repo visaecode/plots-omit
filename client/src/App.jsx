@@ -1,56 +1,220 @@
-import { useState } from 'react';
-import Navbar from './components/layouts/Navbar';
+import { useEffect, useState } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Sun, Moon } from 'lucide-react';
+import { db, sync } from './db/database';
+import { AuthProvider, useAuth } from './lib/auth';
+
 import Sidebar from './components/layouts/Sidebar';
-import { useSchedule } from './hooks/useSchedule';
-import RequestsPanel from './components/request/RequestPanel';
-import ScheduleCard from './components/schedule/ScheduleCard';
-import SettingsPage from './components/pages/Settings';
+import Navbar from './components/layouts/Navbar';
+import Login from './components/pages/Login';
+import Dashboard from './components/pages/Dashboard';
 import Faculty from './components/pages/Faculty';
+import Plotter from './components/pages/Plotter';
+import LoadMatrix from './components/pages/LoadMatrix';
+import Exports from './components/pages/Exports';
+import Published from './components/pages/Published';
+import Settings from './components/pages/Settings';
+import { FacSchedule, Availability, Requests } from './components/pages/FacultyPortal';
+import logo from './assets/logo.png';
 
-import './App.css';
+const NAV = {
+  head: [
+    ['/head/dashboard', 'Dashboard'],
+    ['/head/faculty', 'Faculty'],
+    ['/head/plotter', 'Plotter'],
+    ['/head/load-matrix', 'Load Matrix'],
+    ['/head/exports', 'Exports'],
+    ['/schedules/published', 'Published'],
+    ['/settings', 'Settings'],
+  ],
+  faculty: [
+    ['/faculty/schedule', 'My Schedule'],
+    ['/faculty/availability', 'Availability'],
+    ['/faculty/requests', 'Requests'],
+    ['/schedules/published', 'Published'],
+    ['/settings', 'Settings'],
+  ],
+};
 
-function App() {
-  const [activePage, setActivePage] = useState('dashboard');
-  const [sheet, setSheet] = useState('IT');
+const PAGE_TITLES = {
+  '/head/dashboard': 'Command Dashboard',
+  '/head/faculty': 'Faculty Directory',
+  '/head/plotter': 'Schedule Plotter',
+  '/head/load-matrix': 'Load Matrix & Requests',
+  '/head/exports': 'Exports & Offline Sync',
+  '/faculty/schedule': 'My Teaching Schedule',
+  '/faculty/availability': 'Availability & Preferences',
+  '/faculty/requests': 'Schedule Requests',
+  '/schedules/published': 'Published Schedule',
+  '/settings': 'Settings',
+};
 
-  const schedule = useSchedule(sheet);
+const home = (u) =>
+  u.role === 'faculty' ? '/faculty/schedule' : '/head/dashboard';
 
-  const handleManualSync = () => {
-    alert('Syncing queued offline changes to the backend...');
-  };
+function Guard({ kind, children }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" />;
+  const isFac = user.role === 'faculty';
+  return (kind === 'head' && isFac) || (kind === 'faculty' && !isFac) ? (
+    <Navigate to={home(user)} />
+  ) : (
+    children
+  );
+}
+
+function Shell() {
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const [dark, setDark] = useState(
+    () =>
+      localStorage.getItem('plots-theme') === 'dark' ||
+      (!localStorage.getItem('plots-theme') &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches)
+  );
+  const [online, setOnline] = useState(navigator.onLine);
+  const pending = useLiveQuery(() => db.outbox.count(), [], 0);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    localStorage.setItem('plots-theme', dark ? 'dark' : 'light');
+  }, [dark]);
+
+  useEffect(() => {
+    const handleStatus = () => setOnline(navigator.onLine);
+    window.addEventListener('online', handleStatus);
+    window.addEventListener('offline', handleStatus);
+    sync();
+    return () => {
+      window.removeEventListener('online', handleStatus);
+      window.removeEventListener('offline', handleStatus);
+    };
+  }, []);
+
+  if (!user) {
+    return (
+      <div className="auth-shell">
+        <header className="navbar">
+          <div className="brand-group">
+            <img src={logo} alt="PLOTS logo" className="system-logo" />
+            <div className="brand-text">
+              <span className="system-title">PLOTS</span>
+              <span className="system-sub">PUP-ITECH OMIT</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="theme-btn"
+            onClick={() => setDark(!dark)}
+          >
+            {dark ? <Sun size={16} /> : <Moon size={16} />}
+            <span>{dark ? 'Light' : 'Dark'}</span>
+          </button>
+        </header>
+        <Routes>
+          <Route path="*" element={<Login />} />
+        </Routes>
+      </div>
+    );
+  }
+
+  const navItems = NAV[user.role === 'faculty' ? 'faculty' : 'head'];
 
   return (
-    <div className="page">
-      <Sidebar
-        activePage={activePage}
-        onSelectPage={setActivePage}
-      />
+    <div className="app-layout">
+      <Sidebar navItems={navItems} user={user} onLogout={logout} />
 
       <div className="content-wrapper">
-        <Navbar onSyncClick={handleManualSync} />
+        <Navbar
+          online={online}
+          pending={pending}
+          dark={dark}
+          onToggleDark={() => setDark(!dark)}
+          onSyncClick={sync}
+          pageTitle={PAGE_TITLES[location.pathname] || 'PLOTS'}
+        />
 
         <main className="main-content">
-          {activePage === 'dashboard' && (
-            <>
-              <RequestsPanel
-                requests={schedule.requests}
-                onResolve={schedule.resolveRequest}
-              />
-
-              <ScheduleCard
-                sheet={sheet}
-                onSheetChange={setSheet}
-                {...schedule}
-              />
-            </>
-          )}
-
-          {activePage === 'faculty' && <Faculty />}
-          {activePage === 'settings' && <SettingsPage />}
+          <Routes>
+            <Route
+              path="/head/dashboard"
+              element={
+                <Guard kind="head">
+                  <Dashboard />
+                </Guard>
+              }
+            />
+            <Route
+              path="/head/faculty"
+              element={
+                <Guard kind="head">
+                  <Faculty />
+                </Guard>
+              }
+            />
+            <Route
+              path="/head/plotter"
+              element={
+                <Guard kind="head">
+                  <Plotter />
+                </Guard>
+              }
+            />
+            <Route
+              path="/head/load-matrix"
+              element={
+                <Guard kind="head">
+                  <LoadMatrix />
+                </Guard>
+              }
+            />
+            <Route
+              path="/head/exports"
+              element={
+                <Guard kind="head">
+                  <Exports />
+                </Guard>
+              }
+            />
+            <Route
+              path="/faculty/schedule"
+              element={
+                <Guard kind="faculty">
+                  <FacSchedule />
+                </Guard>
+              }
+            />
+            <Route
+              path="/faculty/availability"
+              element={
+                <Guard kind="faculty">
+                  <Availability />
+                </Guard>
+              }
+            />
+            <Route
+              path="/faculty/requests"
+              element={
+                <Guard kind="faculty">
+                  <Requests />
+                </Guard>
+              }
+            />
+            <Route path="/schedules/published" element={<Published />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to={home(user)} />} />
+          </Routes>
         </main>
       </div>
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
+  );
+}
