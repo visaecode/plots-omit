@@ -22,7 +22,7 @@ export default function Settings() {
           <div>
             <h3>
               <Database size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-              Local Offline Storage (Dexie IndexedDB)
+              Local Offline Storage
             </h3>
             <p className="muted">
               All schedules, faculty profiles, and availability grids are cached locally on this device for offline resilience.

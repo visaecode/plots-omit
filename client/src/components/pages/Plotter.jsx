@@ -251,7 +251,7 @@ export default function Plotter() {
           </button>
           <button type="button" className="btn btn-ghost" onClick={handleAutoPlot} disabled={busy}>
             <Sparkles size={14} />
-            <span>{busy ? 'Plotting…' : 'Auto-Plot Open Slots'}</span>
+            <span>{busy ? 'Plotting…' : 'Auto-Plot'}</span>
           </button>
           <button
             type="button"

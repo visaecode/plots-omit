@@ -33,10 +33,10 @@ export default function Dashboard() {
     <div className="page-section">
       <div className="page-header">
         <div>
-          <h2>Dashboard</h2>
-          <p className="muted">
+          {/* <h2>Dashboard</h2> */}
+          {/* <p className="muted">
             Overview of current semester plotting progress, conflict audits, and publication status.
-          </p>
+          </p> */}
         </div>
 
         <div className="action-bar">

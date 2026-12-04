@@ -28,8 +28,8 @@ export function FacSchedule() {
     <div className="page-section">
       <div className="page-header">
         <div>
-          <h2>My Teaching Schedule</h2>
-          <p className="muted">Your published class assignments for the current semester.</p>
+          {/* <h2>My Teaching Schedule</h2>
+          <p className="muted">Your published class assignments for the current semester.</p> */}
         </div>
         <button
           type="button"

@@ -859,13 +859,21 @@ textarea.form-control {
   flex: 1;
 }
 
-/* =========================================
-   LOGIN SCREEN
-========================================= */
+/*  LOGIN SCREEN */
 .auth-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(103, 1, 3, 0.575) 40%,
+      rgba(45, 5, 8, 0.92) 70%
+    ),
+    url('./assets/pup-main.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .login-wrapper {

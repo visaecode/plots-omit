@@ -22,10 +22,10 @@ export default function Exports() {
     <div className="page-section">
       <div className="page-header">
         <div>
-          <h2>Exports & Offline Sync Queue</h2>
+          {/* <h2>Exports & Offline Sync Queue</h2>
           <p className="muted">
             Generate printable PDF reports, Excel spreadsheets, or calendar files offline.
-          </p>
+          </p> */}
         </div>
       </div>
 

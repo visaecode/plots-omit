@@ -43,10 +43,10 @@ export default function LoadMatrix() {
     <div className="page-section">
       <div className="page-header">
         <div>
-          <h2>Faculty Load Matrix & Requests</h2>
+          {/* <h2>Faculty Load Matrix & Requests</h2>
           <p className="muted">
             Audit teaching unit distribution across OMIT instructors and review schedule requests.
-          </p>
+          </p> */}
         </div>
       </div>
 

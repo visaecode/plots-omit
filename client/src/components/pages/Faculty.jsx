@@ -187,10 +187,10 @@ export default function Faculty() {
     <div className="page-section">
       <div className="page-header">
         <div>
-          <h2>OMIT Faculty Directory</h2>
+          {/* <h2>OMIT Faculty Directory</h2>
           <p className="muted">
             Manage instructors, unit caps, program assignments, and qualified subjects.
-          </p>
+          </p> */}
         </div>
 
         <div className="action-bar">

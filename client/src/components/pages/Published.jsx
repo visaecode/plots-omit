@@ -23,9 +23,9 @@ export default function Published() {
       <div className="page-header">
         <div>
           <h2>Published Semester Schedule</h2>
-          <p className="muted">
+          {/* <p className="muted">
             Official OMIT class timetable visible to faculty members and students.
-          </p>
+          </p> */}
         </div>
 
         <div className="action-bar">

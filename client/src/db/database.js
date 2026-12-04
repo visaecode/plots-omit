@@ -6,8 +6,8 @@ export const db = new Dexie('plots');
 
 db.version(1).stores({
   faculty: '++id, employeeCode, name, email, status, maxLoad',
-  blocks: '++id, facultyId, room, section, term, status', // term: current|prev, status: draft|published
-  avail: '[facultyId+day+hour], facultyId',               // state: preferred|available|unavailable
+  blocks: '++id, facultyId, room, section, term, status', 
+  avail: '[facultyId+day+hour], facultyId',               
   requests: '++id, facultyId, status',
   outbox: '++id, table, at',
 });
@@ -104,7 +104,7 @@ export async function sync() {
       await db.outbox.bulkDelete(items.map((item) => item.id));
     }
   } catch {
-    // Keep queued in IndexedDB for next retry
+    // keep queued in IndexedDB for next retry
   } finally {
     isSyncing = false;
   }

@@ -4,7 +4,7 @@ import { db } from '../db/db'
 import { findConflicts } from '../lib/constraints'
 import * as api from '../lib/api'
 
-// Single source of truth for the UI. Components never touch Dexie directly.
+// single source of truth for the UI. components never touch Dexie directly.
 export function useSchedule(sheet) {
   const sessions = useLiveQuery(() => db.sessions.where('sheet').equals(sheet).toArray(), [sheet], [])
   const faculty  = useLiveQuery(() => db.faculty.toArray(), [], [])

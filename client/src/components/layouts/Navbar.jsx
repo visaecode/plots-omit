@@ -41,7 +41,7 @@ export default function Navbar({
           title={dark ? 'Light mode' : 'Dark mode'}
         >
           {dark ? <Sun size={16} /> : <Moon size={16} />}
-          <span>{dark ? 'Light' : 'Dark'}</span>
+          {/* <span>{dark ? 'Light' : 'Dark'}</span> */}
         </button>
       </div>
     </header>
