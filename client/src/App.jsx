@@ -82,6 +82,10 @@ function Shell() {
   }, [dark]);
 
   useEffect(() => {
+    document.title = `${PAGE_TITLES[location.pathname] || 'PLOTS'} | PLOTS`;
+  }, [location.pathname]);
+
+  useEffect(() => {
     const handleStatus = () => setOnline(navigator.onLine);
     window.addEventListener('online', handleStatus);
     window.addEventListener('offline', handleStatus);

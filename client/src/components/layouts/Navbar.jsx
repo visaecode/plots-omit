@@ -12,6 +12,8 @@ export default function Navbar({
   return (
     <header className="navbar">
       <div className="navbar-left">
+        <span className="navbar-breadcrumb">PUP-ITECH OMIT</span>
+        <h1 className="navbar-title">{pageTitle}</h1>
       </div>
 
       <div className="navbar-controls">

@@ -243,4 +243,10 @@
     width: auto;
     padding: 0 14px;
   }
+  .sidebar-nav {
+    max-height: 132px;
+  }
+  .nav-link {
+    min-height: 44px;
+  }
 }

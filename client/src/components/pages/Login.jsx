@@ -13,6 +13,7 @@ export default function Login() {
   const [role, setRole] = useState('head');
   const [fid, setFid] = useState('');
   const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -33,9 +34,10 @@ export default function Login() {
       <form className="login-card" onSubmit={handleSubmit}>
         <div className="login-brand">
           <img src={logo} alt="PLOTS Logo" className="login-logo" />
-          <div>
-            {/* <p className="muted">PUP-ITECH OMIT Automated Scheduling System</p> */}
-          </div>
+        </div>
+        <div className="login-heading">
+          <h1>PLOTS</h1>
+          <p>PUP-ITECH OMIT Scheduling Management</p>
         </div>
 
         <label className="form-label">
@@ -87,6 +89,8 @@ export default function Login() {
             type="password"
             className="form-control"
             placeholder="Offline demo mode (any password)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
           />
         </label>
 
