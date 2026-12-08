@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { FileText, Send, Save } from 'lucide-react';
-import { db, queue, sync } from '../../db/database';
-import { useAuth } from '../../lib/roles';
+import { FileText, Send } from 'lucide-react';
+import { db, queue } from '../../db/database';
+import { useAuth } from '../../lib/auth';
 import { exportSchedulePDF, DAYS, HOURS } from '../../lib/scheduleUtils';
 import Sheet from '../../common/Sheet';
 import Timetable from '../../common/Timetable';
@@ -28,8 +28,8 @@ export function FacSchedule() {
     <div className="page-section">
       <div className="page-header">
         <div>
-          <h2>My Teaching Schedule</h2>
-          <p className="muted">Your published class assignments for the current semester.</p>
+          {/* <h2>My Teaching Schedule</h2>
+          <p className="muted">Your published class assignments for the current semester.</p> */}
         </div>
         <button
           type="button"
@@ -53,13 +53,14 @@ export function FacSchedule() {
   );
 }
 
+const NEXT_STATE = {
+  available: 'preferred',
+  preferred: 'unavailable',
+  unavailable: 'available',
+};
+
 export function Availability() {
   const { user } = useAuth();
-  const facRecord = useLiveQuery(
-    () => (user?.facultyId ? db.faculty.where('faculty_id').equals(user.facultyId).first() : null),
-    [user?.facultyId],
-    null
-  );
   const rows = useLiveQuery(
     () =>
       user?.facultyId
@@ -68,66 +69,20 @@ export function Availability() {
     [user?.facultyId],
     []
   );
-  const [savedMsg, setSavedMsg] = useState('');
-  const syncTimer = useRef(null);
 
   const getState = (day, hour) =>
-    rows.find((r) => r.day === day && r.hour === hour)?.state || 'unavailable';
-
-  const scheduleSync = (preferredShift) => {
-    if (syncTimer.current) clearTimeout(syncTimer.current);
-    syncTimer.current = setTimeout(async () => {
-      await db.outbox
-        .where('table')
-        .equals('avail')
-        .filter((x) => x.data?.facultyId === user.facultyId)
-        .delete();
-      await queue('avail', 'sync-faculty', {
-        facultyId: user.facultyId,
-        preferred_shift: preferredShift,
-      });
-      await sync();
-      setSavedMsg('Availability synced.');
-    }, 500);
-  };
+    rows.find((r) => r.day === day && r.hour === hour)?.state || 'available';
 
   const handleToggle = async (day, hour) => {
     if (!user?.facultyId) return;
-    setSavedMsg('');
-    const current = getState(day, hour);
-    const next = current === 'available' ? 'unavailable' : 'available';
+    const next = NEXT_STATE[getState(day, hour)];
     await db.avail.put({
       facultyId: user.facultyId,
       day,
       hour,
       state: next,
     });
-    scheduleSync(undefined);
-  };
-
-  const handleShiftChange = async (nextShift) => {
-    if (!user?.facultyId) return;
-    setSavedMsg('');
-    if (facRecord?.id) {
-      await db.faculty.update(facRecord.id, { preferred_shift: nextShift });
-    }
-    scheduleSync(nextShift);
-  };
-
-  const handleSaveNow = async () => {
-    if (!user?.facultyId) return;
-    if (syncTimer.current) clearTimeout(syncTimer.current);
-    await db.outbox
-      .where('table')
-      .equals('avail')
-      .filter((x) => x.data?.facultyId === user.facultyId)
-      .delete();
-    await queue('avail', 'sync-faculty', {
-      facultyId: user.facultyId,
-      preferred_shift: facRecord?.preferred_shift,
-    });
-    await sync();
-    setSavedMsg('Availability saved and synced.');
+    await queue('avail', 'put', { facultyId: user.facultyId, day, hour, state: next });
   };
 
   return (
@@ -136,39 +91,21 @@ export function Availability() {
         <div>
           <h2>Availability & Time Preferences</h2>
           <p className="muted">
-            Click any time slot to toggle Available vs. Unavailable. Contiguous hours sync to your official availability windows.
+            Click any time slot to cycle between Available, Preferred, and Unavailable. Saved locally and synced automatically.
           </p>
         </div>
 
-        <div className="action-bar">
-          <label className="inline-label">
-            <span>Preferred Shift</span>
-            <select
-              className="form-control input-sm"
-              value={facRecord?.preferred_shift || 'any'}
-              onChange={(e) => handleShiftChange(e.target.value)}
-            >
-              <option value="any">Any</option>
-              <option value="morning">Morning (AM)</option>
-              <option value="afternoon">Afternoon (PM)</option>
-            </select>
-          </label>
-          <button type="button" className="btn btn-primary" onClick={handleSaveNow}>
-            <Save size={14} />
-            <span>Save & Sync</span>
-          </button>
+        <div className="legend-bar">
+          <span className="legend-item">
+            <i className="swatch available" /> Available
+          </span>
+          <span className="legend-item">
+            <i className="swatch preferred" /> Preferred
+          </span>
+          <span className="legend-item">
+            <i className="swatch unavailable" /> Unavailable
+          </span>
         </div>
-      </div>
-
-      {savedMsg && <p className="muted">{savedMsg}</p>}
-
-      <div className="legend-bar" style={{ marginBottom: 12 }}>
-        <span className="legend-item">
-          <i className="swatch available" /> Available
-        </span>
-        <span className="legend-item">
-          <i className="swatch unavailable" /> Unavailable
-        </span>
       </div>
 
       <div className="card-panel">
@@ -194,7 +131,7 @@ export function Availability() {
                         className={`slot ${st}`}
                         onClick={() => handleToggle(i + 1, h)}
                       >
-                        {st === 'available' ? 'Available' : 'Unavailable'}
+                        {st === 'available' ? 'Available' : st}
                       </td>
                     );
                   })}
@@ -210,19 +147,6 @@ export function Availability() {
 
 export function Requests() {
   const { user } = useAuth();
-  const blocks = useLiveQuery(
-    () =>
-      db.blocks
-        .where('term')
-        .equals('current')
-        .filter((b) => Boolean(b.entry_id))
-        .toArray(),
-    [],
-    []
-  );
-  const myBlocks = blocks.filter((b) => b.facultyId === user?.facultyId);
-  const entryChoices = myBlocks.length ? myBlocks : blocks;
-
   const list = useLiveQuery(
     () =>
       user?.facultyId
@@ -231,21 +155,17 @@ export function Requests() {
     [user?.facultyId],
     []
   );
-  const [form, setForm] = useState({ entryId: '', type: 'New schedule', details: '' });
+  const [form, setForm] = useState({ type: 'New schedule', details: '' });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!user?.facultyId || !form.entryId) return;
+    if (!user?.facultyId) return;
     const id = await db.requests.add({
-      entry_id: Number(form.entryId),
-      submitted_by: user.userId,
+      ...form,
       facultyId: user.facultyId,
-      type: form.type,
-      details: form.details,
       status: 'pending',
     });
     await queue('requests', 'add', { id });
-    await sync();
     setForm({ ...form, details: '' });
   };
 
@@ -261,23 +181,6 @@ export function Requests() {
       </div>
 
       <form className="card-panel form-panel" onSubmit={handleSubmit}>
-        <label className="form-label">
-          <span>Related Class Entry *</span>
-          <select
-            required
-            className="form-control"
-            value={form.entryId}
-            onChange={(e) => setForm({ ...form, entryId: e.target.value })}
-          >
-            <option value="">Select class block</option>
-            {entryChoices.map((b) => (
-              <option key={b.entry_id} value={b.entry_id}>
-                {b.subject} · {b.section} ({DAYS[b.day]} {b.start}–{b.end} · {b.room})
-              </option>
-            ))}
-          </select>
-        </label>
-
         <label className="form-label">
           <span>Request Type</span>
           <select
@@ -304,7 +207,7 @@ export function Requests() {
           />
         </label>
 
-        <button type="submit" className="btn btn-primary" disabled={!entryChoices.length}>
+        <button type="submit" className="btn btn-primary">
           <Send size={15} />
           <span>Send to Department Head</span>
         </button>

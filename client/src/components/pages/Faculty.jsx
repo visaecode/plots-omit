@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as XLSX from 'xlsx';
 import { Upload, UserPlus, Trash2, Edit3, X } from 'lucide-react';
-import { db, queue, sync } from '../../db/database';
+import { db, queue } from '../../db/database';
 
 const PROGRAMS = ['DOMT', 'DIT'];
 
@@ -16,7 +16,6 @@ const INITIAL_FORM = {
   qualifiedCourses: [],
   maxLoad: 18,
   maxPreps: 4,
-  preferred_shift: 'any',
 };
 
 export default function Faculty() {
@@ -121,7 +120,6 @@ export default function Faculty() {
       const id = await db.faculty.add(payload);
       await queue('faculty', 'add', { id });
     }
-    await sync();
 
     closeModal();
   };
@@ -130,14 +128,12 @@ export default function Faculty() {
     const parsed = Math.max(1, Math.min(40, Number(newUnits) || 0));
     await db.faculty.update(fac.id, { maxLoad: parsed });
     await queue('faculty', 'update', { id: fac.id });
-    await sync();
   };
 
-  const handleDelete = async (fac) => {
+  const handleDelete = async (id) => {
     if (!window.confirm('Remove this faculty member from the directory?')) return;
-    await db.faculty.delete(fac.id);
-    await queue('faculty', 'delete', { id: fac.id, faculty_id: fac.faculty_id });
-    await sync();
+    await db.faculty.delete(id);
+    await queue('faculty', 'delete', { id });
   };
 
   const handleExcelImport = async (e) => {
@@ -163,8 +159,7 @@ export default function Faculty() {
       .filter((r) => r.name);
 
     await db.faculty.bulkAdd(rows);
-    await queue('faculty', 'import', { count: rows.length, rows });
-    await sync();
+    await queue('faculty', 'import', { count: rows.length });
     e.target.value = '';
   };
 
@@ -341,7 +336,7 @@ export default function Faculty() {
                       <button
                         type="button"
                         className="btn-icon danger"
-                        onClick={() => handleDelete(fac)}
+                        onClick={() => handleDelete(fac.id)}
                         title="Delete faculty"
                       >
                         <Trash2 size={14} />
@@ -436,16 +431,15 @@ export default function Faculty() {
                 </label>
 
                 <label className="form-label">
-                  <span>Preferred Shift</span>
-                  <select
+                  <span>Max Preparations</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
                     className="form-control"
-                    value={form.preferred_shift || 'any'}
-                    onChange={(e) => setForm({ ...form, preferred_shift: e.target.value })}
-                  >
-                    <option value="any">Any</option>
-                    <option value="morning">Morning (AM)</option>
-                    <option value="afternoon">Afternoon (PM)</option>
-                  </select>
+                    value={form.maxPreps}
+                    onChange={(e) => setForm({ ...form, maxPreps: e.target.value })}
+                  />
                 </label>
               </div>
 

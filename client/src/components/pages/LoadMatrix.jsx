@@ -1,11 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, X } from 'lucide-react';
-import { db, queue, sync } from '../../db/database';
-import { useAuth } from '../../lib/roles';
+import { db, queue } from '../../db/database';
 import Sheet from '../../common/Sheet';
 
 export default function LoadMatrix() {
-  const { user } = useAuth();
   const fac = useLiveQuery(() => db.faculty.toArray(), [], []);
   const blocks = useLiveQuery(
     () => db.blocks.where('term').equals('current').toArray(),
@@ -38,13 +36,7 @@ export default function LoadMatrix() {
 
   const resolveRequest = async (req, status) => {
     await db.requests.update(req.id, { status });
-    await queue('requests', 'update', {
-      id: req.id,
-      request_id: req.request_id,
-      status,
-      decided_by: user?.userId || null,
-    });
-    await sync();
+    await queue('requests', 'update', { id: req.id, status });
   };
 
   return (
