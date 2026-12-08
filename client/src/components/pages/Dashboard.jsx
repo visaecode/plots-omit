@@ -1,13 +1,17 @@
+import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, CalendarRange, Send } from 'lucide-react';
-import { db, queue } from '../../db/database';
-import { useAuth } from '../../lib/auth';
+import { db, queue, hydrateFromServer, resolveActiveAndPrevTerms } from '../../db/database';
+import { useAuth, isAdminRole } from '../../lib/roles';
+import { isSupabaseConfigured } from '../../lib/supabase';
+import { publishSchedule } from '../../lib/api';
 import { hasConflict } from '../../lib/scheduleUtils';
 import Timetable from '../../common/Timetable';
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const terms = useLiveQuery(() => db.terms.toArray(), [], []);
   const fac = useLiveQuery(() => db.faculty.toArray(), [], []);
   const blocks = useLiveQuery(
     () => db.blocks.where('term').equals('current').toArray(),
@@ -19,24 +23,40 @@ export default function Dashboard() {
     [],
     0
   );
+  const [notice, setNotice] = useState('');
 
+  const { currentTerm } = useMemo(() => resolveActiveAndPrevTerms(terms), [terms]);
   const facMap = Object.fromEntries(fac.map((x) => [x.id, x]));
   const conflictsCount = blocks.filter((b) => hasConflict(b, blocks)).length;
   const publishedCount = blocks.filter((b) => b.status === 'published').length;
 
   const publishSemester = async () => {
-    await db.blocks.where('term').equals('current').modify({ status: 'published' });
-    await queue('blocks', 'publish', { term: 'current' });
+    setNotice('');
+    const termId = currentTerm?.term_id;
+    try {
+      if (isSupabaseConfigured && navigator.onLine && termId) {
+        const res = await publishSchedule(termId);
+        await hydrateFromServer();
+        setNotice(res.message);
+      } else {
+        await db.blocks.where('term').equals('current').modify({ status: 'published' });
+        await queue('blocks', 'publish', { term_id: termId });
+        setNotice('Publish queued for sync.');
+      }
+    } catch (err) {
+      setNotice(err?.message || 'Publish failed.');
+    }
   };
 
   return (
     <div className="page-section">
       <div className="page-header">
         <div>
-          {/* <h2>Dashboard</h2> */}
-          {/* <p className="muted">
-            Overview of current semester plotting progress, conflict audits, and publication status.
-          </p> */}
+          {currentTerm && (
+            <p className="muted">
+              Active Term: {currentTerm.school_year} · {currentTerm.semester} Semester
+            </p>
+          )}
         </div>
 
         <div className="action-bar">
@@ -47,7 +67,7 @@ export default function Dashboard() {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={user.role === 'assistant' || conflictsCount > 0 || blocks.length === 0}
+            disabled={!isAdminRole(user?.role) || conflictsCount > 0 || blocks.length === 0}
             title={conflictsCount > 0 ? 'Resolve all conflicts before publishing' : ''}
             onClick={publishSemester}
           >
@@ -56,6 +76,13 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      {notice && (
+        <div className="alert-banner alert-success">
+          <CheckCircle2 size={18} />
+          <span>{notice}</span>
+        </div>
+      )}
 
       {conflictsCount > 0 && (
         <div className="alert-banner alert-danger" role="alert">

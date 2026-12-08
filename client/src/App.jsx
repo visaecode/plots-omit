@@ -3,7 +3,8 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Sun, Moon } from 'lucide-react';
 import { db, sync } from './db/database';
-import { AuthProvider, useAuth } from './lib/auth';
+import { AuthProvider } from './lib/auth';
+import { useAuth, isFacultyRole } from './lib/roles';
 
 import Sidebar from './components/layouts/Sidebar';
 import Navbar from './components/layouts/Navbar';
@@ -51,12 +52,12 @@ const PAGE_TITLES = {
 };
 
 const home = (u) =>
-  u.role === 'faculty' ? '/faculty/schedule' : '/head/dashboard';
+  isFacultyRole(u?.role) ? '/faculty/schedule' : '/head/dashboard';
 
 function Guard({ kind, children }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" />;
-  const isFac = user.role === 'faculty';
+  const isFac = isFacultyRole(user.role);
   return (kind === 'head' && isFac) || (kind === 'faculty' && !isFac) ? (
     <Navigate to={home(user)} />
   ) : (
@@ -65,7 +66,7 @@ function Guard({ kind, children }) {
 }
 
 function Shell() {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const location = useLocation();
   const [dark, setDark] = useState(
     () =>
@@ -89,12 +90,30 @@ function Shell() {
     const handleStatus = () => setOnline(navigator.onLine);
     window.addEventListener('online', handleStatus);
     window.addEventListener('offline', handleStatus);
-    sync();
     return () => {
       window.removeEventListener('online', handleStatus);
       window.removeEventListener('offline', handleStatus);
     };
   }, []);
+
+  const userSyncKey = user?.authId || user?.userId || null;
+  useEffect(() => {
+    if (userSyncKey) {
+      sync();
+    }
+  }, [userSyncKey]);
+
+  if (loading) {
+    return (
+      <div className="auth-shell">
+        <div className="login-wrapper">
+          <div className="login-card">
+            <p className="muted" style={{ textAlign: 'center' }}>Loading PLOTS workspace…</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -123,7 +142,7 @@ function Shell() {
     );
   }
 
-  const navItems = NAV[user.role === 'faculty' ? 'faculty' : 'head'];
+  const navItems = NAV[isFacultyRole(user.role) ? 'faculty' : 'head'];
 
   return (
     <div className="app-layout">
